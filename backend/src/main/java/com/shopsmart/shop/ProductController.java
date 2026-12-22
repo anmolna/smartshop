@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/products")
@@ -22,6 +23,7 @@ public class ProductController {
                              @NotBlank @Size(max = 50) String brand,
                              @NotNull @DecimalMin("1") @Digits(integer = 8, fraction = 2) BigDecimal price,
                              @Min(0) int stock) {}
+    public record StockUpdate(@NotNull @Min(0) @Max(100000) Integer stock) {}
     public record PageView(List<Product> items, int page, int totalPages, long total) {}
 
     private final ProductRepository products;
@@ -62,6 +64,18 @@ public class ProductController {
         Product saved = products.save(
                 new Product(p.name(), p.description(), p.category(), p.brand(), p.price(), p.stock()));
         audit.record(me.id(), "PRODUCT_ADDED", "product:" + saved.getId());
+        return saved;
+    }
+
+    @PatchMapping("/{id}/stock")
+    @PreAuthorize("hasRole('ADMIN')")
+    Product setStock(@PathVariable Long id, @Valid @RequestBody StockUpdate body,
+                     @AuthenticationPrincipal CurrentUser me) {
+        Product product = products.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        product.setStock(body.stock());
+        Product saved = products.save(product);
+        audit.record(me.id(), "STOCK_SET_" + body.stock(), "product:" + id);
         return saved;
     }
 }

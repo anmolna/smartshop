@@ -10,6 +10,8 @@ import Orders from './pages/Orders'
 import Assistant from './pages/Assistant'
 import Manage from './pages/Manage'
 import Users from './pages/Users'
+import Customers from './pages/Customers'
+import Dashboard from './pages/Dashboard'
 import Audit from './pages/Audit'
 
 export default function App() {
@@ -19,7 +21,7 @@ export default function App() {
   const [count, setCount] = useState(0)
   const refreshCart = () =>
     api('/cart').then((c) => setCount(c.lines.reduce((n, l) => n + l.quantity, 0))).catch(() => {})
-  useEffect(() => { if (user) refreshCart() }, [user])
+  useEffect(() => { if (user && user.role !== 'ADMIN') refreshCart() }, [user])
 
   useEffect(() => {
     // The first call also sets the CSRF cookie.
@@ -55,10 +57,12 @@ export default function App() {
       <nav>
         <strong className="logo">🛍️ ShopSmart</strong>
         <NavLink to="/" end>🏠 Shop</NavLink>
-        <NavLink to="/cart">🛒 Cart <span key={count} className="badge">{count}</span></NavLink>
-        <NavLink to="/orders">📦 Orders</NavLink>
+        {!admin && <NavLink to="/cart">🛒 Cart <span key={count} className="badge">{count}</span></NavLink>}
+        {!admin && <NavLink to="/orders">📦 Orders</NavLink>}
         <NavLink to="/assistant">🤖 AI assistant</NavLink>
         {admin && <NavLink to="/manage">Add product</NavLink>}
+        {admin && <NavLink to="/dashboard">Dashboard</NavLink>}
+        {admin && <NavLink to="/customers">Customers</NavLink>}
         {admin && <NavLink to="/users">Users</NavLink>}
         {admin && <NavLink to="/audit">Audit log</NavLink>}
         <span className="spacer" />
@@ -67,10 +71,12 @@ export default function App() {
       </nav>
       <main>
         <Routes>
-          <Route path="/" element={<Shop onCart={refreshCart} />} />
-          <Route path="/cart" element={<Cart onCart={refreshCart} />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/assistant" element={<Assistant onCart={refreshCart} />} />
+          <Route path="/" element={<Shop onCart={refreshCart} canBuy={!admin} />} />
+          {!admin && <Route path="/cart" element={<Cart onCart={refreshCart} />} />}
+          {!admin && <Route path="/orders" element={<Orders />} />}
+          {admin && <Route path="/dashboard" element={<Dashboard />} />}
+          {admin && <Route path="/customers" element={<Customers />} />}
+          <Route path="/assistant" element={<Assistant onCart={refreshCart} canBuy={!admin} />} />
           {admin && <Route path="/manage" element={<Manage />} />}
           {admin && <Route path="/users" element={<Users me={user} />} />}
           {admin && <Route path="/audit" element={<Audit />} />}

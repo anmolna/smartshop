@@ -44,4 +44,5 @@ public class Product {
     public String getBrand() { return brand; }
     public BigDecimal getPrice() { return price; }
     public int getStock() { return stock; }
+    public void setStock(int stock) { this.stock = stock; }
 }

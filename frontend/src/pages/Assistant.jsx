@@ -5,7 +5,7 @@ import { toast } from '../ui'
 
 const ideas = ['I need an i7 laptop under 70k', 'Suggest a phone under 30000', 'What did I order?']
 
-export default function Assistant({ onCart }) {
+export default function Assistant({ onCart, canBuy }) {
   const [turns, setTurns] = useState([])
   const [question, setQuestion] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,7 +55,7 @@ export default function Assistant({ onCart }) {
           {t.products?.map((p) => (
             <div key={p.id} className="row suggestion">
               <span className="grow"><strong>{p.name}</strong> <span className="price">{rupees(p.price)}</span></span>
-              <button disabled={!p.stock} onClick={() => add(p)}>Add to cart</button>
+              {canBuy && <button disabled={!p.stock} onClick={() => add(p)}>Add to cart</button>}
             </div>
           ))}
         </div>

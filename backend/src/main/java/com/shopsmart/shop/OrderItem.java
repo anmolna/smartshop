@@ -25,6 +25,7 @@ public class OrderItem {
         this.quantity = quantity;
     }
 
+    public Long getProductId() { return productId; }
     public Long getOrderId() { return orderId; }
     public String getProductName() { return productName; }
     public BigDecimal getPrice() { return price; }

@@ -13,6 +13,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     @Query("update Product p set p.stock = p.stock - :qty where p.id = :id and p.stock >= :qty")
     int reserve(@Param("id") Long id, @Param("qty") int qty);
 
+    @Modifying
+    @Query("update Product p set p.stock = p.stock + :qty where p.id = :id")
+    int restock(@Param("id") Long id, @Param("qty") int qty);
+
     boolean existsByImageUrlIsNotNull();
 
     /** Removes the made-up starter products. Cart rows go with them; past orders keep their own copy of names. */

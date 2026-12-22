@@ -33,6 +33,8 @@ public class SecurityConfig {
             .securityContext(sc -> sc.securityContextRepository(new RequestAttributeSecurityContextRepository()))
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/api/auth/**").permitAll()
+                // The admin runs the shop and cannot buy from it.
+                .requestMatchers("/api/cart/**", "/api/orders/**", "/api/payments/**").hasAnyRole("CUSTOMER", "AGENT")
                 .requestMatchers("/api/**").authenticated()
                 .requestMatchers("/actuator/health").permitAll()
                 .requestMatchers("/actuator/**").denyAll()

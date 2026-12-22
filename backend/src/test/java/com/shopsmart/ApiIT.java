@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class ApiIT {
     @Autowired MockMvc mvc;
     @MockitoBean JavaMailSender mail;
+    @Autowired JdbcClient db;
 
     private Cookie register() throws Exception {
         String body = """
@@ -64,6 +66,53 @@ class ApiIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"new-password-456\"}".formatted(email)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void adminSeesCustomersButCannotBuy() throws Exception {
+        String email = UUID.randomUUID() + "@example.com";
+        Cookie admin = mvc.perform(post("/api/auth/register").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Boss\",\"email\":\"%s\",\"password\":\"password123\"}".formatted(email)))
+                .andReturn().getResponse().getCookie("SS_TOKEN");
+        db.sql("UPDATE users SET role = 'ADMIN' WHERE email = ?").param(email).update();
+
+        mvc.perform(put("/api/cart/1").with(csrf()).cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":1}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/orders").with(csrf()).cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"address\":\"Bengaluru\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/payments/demo").with(csrf()).cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"address\":\"Bengaluru\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/products/2/stock").with(csrf()).cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"stock\":7}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/products/2/stock").with(csrf()).cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"stock\":-1}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/products/2/stock").with(csrf()).cookie(register())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"stock\":7}"))
+                .andExpect(status().isForbidden());
+        Cookie buyer = register();
+        mvc.perform(put("/api/cart/3").with(csrf()).cookie(buyer)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"quantity\":1}"));
+        String id = mvc.perform(post("/api/orders").with(csrf()).cookie(buyer)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"address\":\"Bengaluru\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString().replaceAll("\\D", "");
+        String cancel = "{\"delivery\":\"CANCELLED\"}";
+        mvc.perform(patch("/api/admin/orders/" + id).with(csrf()).cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(cancel))
+                .andExpect(status().isNoContent());
+        mvc.perform(patch("/api/admin/orders/" + id).with(csrf()).cookie(admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(cancel))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/admin/summary").cookie(admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/orders").cookie(admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/customers").cookie(admin)).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/customers").cookie(register())).andExpect(status().isForbidden());
     }
 
     @Test

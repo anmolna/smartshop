@@ -12,6 +12,7 @@ public class CustomerOrder {
     private Long userId;
     private BigDecimal total;
     private String status = "PLACED";
+    private String delivery = "PROCESSING";
     private String address;
     private Instant createdAt = Instant.now();
 
@@ -30,8 +31,10 @@ public class CustomerOrder {
     public void markUnverified() { this.status = "NOT VERIFIED"; }
 
     public Long getId() { return id; }
+    public Long getUserId() { return userId; }
     public BigDecimal getTotal() { return total; }
     public String getStatus() { return status; }
+    public String getDelivery() { return delivery; }
     public String getAddress() { return address; }
     public Instant getCreatedAt() { return createdAt; }
 }

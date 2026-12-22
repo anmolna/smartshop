@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useApi } from '../hooks'
+import StockEditor from '../StockEditor'
 import { rupees } from '../money'
 import { toast } from '../ui'
 
@@ -14,7 +15,7 @@ const picture = (p, extra = '') => (
 )
 const stars = (p) => p.rating && <span className="stars">★ {Number(p.rating).toFixed(1)}</span>
 
-export default function Shop({ onCart }) {
+export default function Shop({ onCart, canBuy }) {
   const [params, setParams] = useSearchParams()
   const [selected, setSelected] = useState(null)
   const [added, setAdded] = useState(null)
@@ -31,7 +32,7 @@ export default function Shop({ onCart }) {
   const query = new URLSearchParams({ page })
   for (const name of ['q', 'category', 'maxPrice', 'sort']) if (get(name)) query.set(name, get(name))
 
-  const { data } = useApi(`/products?${query}`)
+  const { data, reload } = useApi(`/products?${query}`)
   const categories = useApi('/products/categories')
 
   useEffect(() => {
@@ -109,7 +110,9 @@ export default function Shop({ onCart }) {
             <span className="muted">{p.brand} · {label(p.category)}</span>
             {stars(p)}
             <span className="price">{rupees(p.price)}</span>
-            <button disabled={p.stock === 0} onClick={() => add(p)}>{p.stock ? 'Add to cart' : 'Out of stock'}</button>
+            {canBuy
+              ? <button disabled={p.stock === 0} onClick={() => add(p)}>{p.stock ? 'Add to cart' : 'Out of stock'}</button>
+              : <StockEditor key={p.stock} product={p} onSaved={reload} />}
           </div>
         ))}
       </div>
@@ -148,8 +151,8 @@ export default function Shop({ onCart }) {
             <p className="price">{rupees(selected.price)}</p>
             <p className="muted">{selected.stock ? `${selected.stock} in stock` : 'Out of stock'}</p>
             <div className="row">
-              <button disabled={!selected.stock} onClick={() => { add(selected); setSelected(null) }}>Add to cart</button>
-              <button disabled={!selected.stock} onClick={() => add(selected, true)}>Buy now</button>
+              {canBuy && <button disabled={!selected.stock} onClick={() => { add(selected); setSelected(null) }}>Add to cart</button>}
+              {canBuy && <button disabled={!selected.stock} onClick={() => add(selected, true)}>Buy now</button>}
               <button className="secondary" onClick={() => showCategory(selected.category)}>See all: {label(selected.category)}</button>
               <button className="secondary" onClick={() => setSelected(null)}>Close</button>
             </div>

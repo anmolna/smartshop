@@ -18,7 +18,8 @@ public class ShopService {
     public record CartLine(Long productId, String name, BigDecimal price, int quantity) {}
     public record Cart(List<CartLine> lines, BigDecimal total) {}
     public record Line(String name, BigDecimal price, int quantity) {}
-    public record OrderView(Long id, BigDecimal total, String status, String address, Instant createdAt,
+    public record OrderView(Long id, BigDecimal total, String status, String delivery, String address,
+                            Instant createdAt,
                             List<Line> items) {}
 
     private final CartRepository carts;
@@ -104,12 +105,40 @@ public class ShopService {
 
     @Transactional(readOnly = true)
     public List<OrderView> orders(Long userId) {
-        List<CustomerOrder> mine = orders.findTop50ByUserIdOrderByIdDesc(userId);
+        return views(orders.findTop50ByUserIdOrderByIdDesc(userId));
+    }
+
+    public record AdminOrder(String customer, OrderView order) {}
+
+    @Transactional(readOnly = true)
+    public List<AdminOrder> recentOrders(Map<Long, String> names) {
+        List<CustomerOrder> recent = orders.findTop50ByOrderByIdDesc();
+        List<OrderView> views = views(recent);
+        return java.util.stream.IntStream.range(0, recent.size())
+                .mapToObj(i -> new AdminOrder(names.get(recent.get(i).getUserId()), views.get(i)))
+                .toList();
+    }
+
+    /** PROCESSING -> SHIPPED -> DELIVERED. Only an order that has not shipped can be cancelled. */
+    public void setDelivery(Long adminId, Long orderId, String next) {
+        String from = next.equals("DELIVERED") ? "SHIPPED" : "PROCESSING";
+        if (orders.move(orderId, from, next) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This order cannot move to " + next + " now");
+        }
+        if (next.equals("CANCELLED")) {
+            orderItems.findByOrderIdIn(List.of(orderId))
+                    .forEach(i -> products.restock(i.getProductId(), i.getQuantity()));
+        }
+        audit.record(adminId, "ORDER_" + next, "order:" + orderId);
+    }
+
+    private List<OrderView> views(List<CustomerOrder> mine) {
         Map<Long, List<Line>> lines = orderItems.findByOrderIdIn(mine.stream().map(CustomerOrder::getId).toList())
                 .stream().collect(Collectors.groupingBy(OrderItem::getOrderId, Collectors.mapping(
                         i -> new Line(i.getProductName(), i.getPrice(), i.getQuantity()), Collectors.toList())));
         return mine.stream()
-                .map(o -> new OrderView(o.getId(), o.getTotal(), o.getStatus(), o.getAddress(), o.getCreatedAt(),
+                .map(o -> new OrderView(o.getId(), o.getTotal(), o.getStatus(), o.getDelivery(), o.getAddress(),
+                        o.getCreatedAt(),
                         lines.getOrDefault(o.getId(), new ArrayList<>())))
                 .toList();
     }

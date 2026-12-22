@@ -96,3 +96,6 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--sky); borde
 .fields label { font-weight: 600; font-size: 13px; }
 .fields input { font-weight: 400; margin-top: 4px; }
 .qr { width: 220px; height: 220px; }
+.stock { margin-top: auto; justify-content: space-between; }
+.stock input { width: 80px; }
+.stock button { margin-top: 0; }
