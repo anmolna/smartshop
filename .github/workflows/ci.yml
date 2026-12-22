@@ -1,0 +1,26 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env: { POSTGRES_DB: shopsmart, POSTGRES_USER: shopsmart, POSTGRES_PASSWORD: shopsmart }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U shopsmart" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B verify
+        env: { DB_USER: shopsmart, DB_PASSWORD: shopsmart }
+        working-directory: backend
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run build
+        working-directory: frontend

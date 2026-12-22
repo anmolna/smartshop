@@ -1,0 +1,42 @@
+spring:
+  config:
+    # Reads .env from this project, or the one you already made for SmartDesk.
+    import: "optional:file:../../smartdesk/.env[.properties],optional:file:../.env[.properties]"
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/shopsmart}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  ai:
+    openai:
+      api-key: ${AI_API_KEY:missing-key}
+      base-url: ${AI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+      chat:
+        model: ${AI_CHAT_MODEL:gemini-3.8-flash}
+
+logging:
+  level:
+    org.springframework.ai: DEBUG
+  pattern:
+    correlation: "[%X{requestId:-}] "
+
+server:
+  port: ${PORT:8081}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+app:
+  jwt-secret: ${JWT_SECRET:dev-only-secret-change-me-to-32-plus-characters}
+  cookie-secure: ${COOKIE_SECURE:false}
+  admin-email: ${ADMIN_EMAIL:admin@example.com}
+  admin-password: ${ADMIN_PASSWORD:}
+  upi-id: ${UPI_ID:}
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
