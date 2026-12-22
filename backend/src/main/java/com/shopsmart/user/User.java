@@ -35,6 +35,12 @@ public class User {
         }
     }
 
+    /** Changing the password signs out every existing session. */
+    public void resetPassword(String newHash) {
+        passwordHash = newHash;
+        tokenVersion++;
+    }
+
     public Long getId() { return id; }
     public String getEmail() { return email; }
     public String getName() { return name; }

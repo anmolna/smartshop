@@ -6,6 +6,7 @@ import com.shopsmart.user.UserRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Locale;
 import java.util.Map;
@@ -27,6 +28,12 @@ public class AuthController {
                                   @NotBlank @Size(min = 8, max = 72) String password) {}
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
 
+    public record ForgotRequest(@NotBlank @Email @Size(max = 254) String email) {}
+    public record ResetRequest(@NotBlank @Email @Size(max = 254) String email,
+                               @NotBlank @Pattern(regexp = "[0-9]{6}") String code,
+                               @NotBlank @Size(min = 8, max = 72) String password) {}
+
+    private final PasswordResetService resets;
     private final UserRepository users;
     private final PasswordEncoder passwords;
     private final TokenService tokens;
@@ -34,7 +41,9 @@ public class AuthController {
     private final boolean googleEnabled;
 
     public AuthController(UserRepository users, PasswordEncoder passwords, TokenService tokens,
-                          LoginAttempts attempts, ObjectProvider<ClientRegistrationRepository> google) {
+                          LoginAttempts attempts, ObjectProvider<ClientRegistrationRepository> google,
+                          PasswordResetService resets) {
+        this.resets = resets;
         this.users = users;
         this.passwords = passwords;
         this.tokens = tokens;
@@ -72,6 +81,19 @@ public class AuthController {
                 });
         attempts.succeeded(email);
         return signedIn(user);
+    }
+
+    /** Always answers the same way, so it cannot be used to find out who has an account. */
+    @PostMapping("/forgot-password")
+    ResponseEntity<Void> forgotPassword(@Valid @RequestBody ForgotRequest req) {
+        resets.sendCode(req.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/reset-password")
+    ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetRequest req) {
+        resets.reset(req.email(), req.code(), req.password());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/logout")

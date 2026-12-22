@@ -33,6 +33,7 @@ export default function AuthPage({ mode, config, onAuth }) {
         <input name="password" type="password" placeholder="Password" required
                minLength={register ? 8 : undefined} maxLength={72}
                autoComplete={register ? 'new-password' : 'current-password'} />
+        {!register && <Link to="/forgot-password">Forgot password?</Link>}
         <button disabled={busy}>{register ? 'Register' : 'Log in'}</button>
       </form>
       {config.googleEnabled && <a className="google" href="/oauth2/authorization/google">Continue with Google</a>}

@@ -22,7 +22,7 @@ export async function payOnline(address) {
       currency: 'INR',
       name: 'ShopSmart',
       description: 'Test payment',
-      theme: { color: '#7c3aed' },
+      theme: { color: '#0284c7' },
       handler: (result) => api('/payments/confirm', { method: 'POST', body: result }).then(() => resolve(true), reject),
       modal: { ondismiss: () => resolve(false) },
     })

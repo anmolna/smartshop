@@ -41,7 +41,7 @@ export default function AddressPicker() {
 
   function place(lat, lng) {
     pin.current?.remove()
-    pin.current = L.circleMarker([lat, lng], { radius: 10, color: '#db2777', fillOpacity: 0.8 }).addTo(map.current)
+    pin.current = L.circleMarker([lat, lng], { radius: 10, color: '#0284c7', fillOpacity: 0.8 }).addTo(map.current)
   }
 
   async function choose(lat, lng) {

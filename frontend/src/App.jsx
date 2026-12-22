@@ -3,6 +3,7 @@ import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import { toast } from './ui'
 import AuthPage from './pages/AuthPage'
+import ForgotPassword from './pages/ForgotPassword'
 import Shop from './pages/Shop'
 import Cart from './pages/Cart'
 import Orders from './pages/Orders'
@@ -36,6 +37,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<AuthPage key="login" mode="login" config={config} onAuth={setUser} />} />
         <Route path="/register" element={<AuthPage key="register" mode="register" config={config} onAuth={setUser} />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     )
