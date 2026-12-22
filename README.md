@@ -14,7 +14,7 @@ orders through tool calling; admin product, role and audit pages.
 3. In IntelliJ open `backend/pom.xml` and run **ShopSmart (Google)**. The API uses port 8081.
 4. In `frontend/`: `npm install`, then `npm run dev`, and open http://localhost:5173.
 
-Or with Docker: `docker compose up --build`, then open http://localhost:8080.
+Or with Docker: `docker compose up --build`, then open http://localhost:9090. For Google sign-in there, add `http://localhost:9090/login/oauth2/code/google` as a redirect URI.
 
 ## Interview topics
 - Overselling: `ProductRepository.reserve` checks and decrements stock in one statement.
