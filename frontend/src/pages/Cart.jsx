@@ -13,7 +13,6 @@ export default function Cart({ onCart }) {
   const [busy, setBusy] = useState(false)
   const [demo, setDemo] = useState(null) // the address, while the demo QR is open
   const navigate = useNavigate()
-  const [upi, setUpi] = useState(null) // details of the real UPI QR, while it is open
   // While the demo QR is open, ask every 2 seconds whether a phone has scanned it.
   useEffect(() => {
     if (!demo) return
@@ -43,15 +42,6 @@ export default function Cart({ onCart }) {
     const method = e.nativeEvent.submitter?.value
     const online = method === 'online'
     const body = Object.fromEntries(new FormData(e.target))
-    if (method === 'upi') {
-      try {
-        const { uri, upiId } = await api('/payments/upi')
-        setUpi({ upiId, address: body.address, qr: await QRCode.toDataURL(uri, { width: 220, margin: 1 }) })
-      } catch (err) {
-        toast(err.message, 'error')
-      }
-      return
-    }
     if (method === 'demo') {
       try {
         const { token, url } = await api('/payments/demo/start', { method: 'POST', body })
@@ -99,20 +89,6 @@ export default function Cart({ onCart }) {
     }
   }
 
-  async function upiPaid() {
-    setBusy(true)
-    try {
-      await api('/payments/upi', { method: 'POST', body: { address: upi.address } })
-      onCart()
-      toast('Order saved. Payment is not verified until the bank statement is checked.', 'info')
-      navigate('/orders')
-    } catch (err) {
-      toast(err.message, 'error')
-      setBusy(false)
-      setUpi(null)
-    }
-  }
-
   if (!data) return <p>{error || 'Loading…'}</p>
   if (data.lines.length === 0) return (
     <div className="card empty">
@@ -142,26 +118,10 @@ export default function Cart({ onCart }) {
         <div className="row">
           <button value="online" disabled={busy}>📱 Pay online (UPI / card)</button>
           <button value="demo" disabled={busy}>🔳 Demo QR (free)</button>
-          <button value="upi" disabled={busy}>₹ UPI to shop (real money)</button>
           <button value="cod" className="secondary" disabled={busy}>Cash on delivery</button>
         </div>
         <p className="muted">Online payment runs in Razorpay test mode. No real money is taken.</p>
       </form>
-      {upi && (
-        <div className="overlay">
-          <div className="card dialog popup" role="dialog" aria-label="UPI payment">
-            <span className="tag URGENT">REAL PAYMENT · MONEY WILL BE DEDUCTED</span>
-            <h2>{rupees(data.total)}</h2>
-            <img className="qr" src="/my-upi-qr.png" alt="UPI QR code"
-                 onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = upi.qr }} />
-            <p className="muted">Scan with a UPI app and pay exactly {rupees(data.total)} to {upi.upiId}</p>
-            <div className="row center-row">
-              <button disabled={busy} onClick={upiPaid}>I have paid</button>
-              <button className="secondary" disabled={busy} onClick={() => setUpi(null)}>Cancel</button>
-            </div>
-          </div>
-        </div>
-      )}
       {demo && (
         <div className="overlay">
           <div className="card dialog popup" role="dialog" aria-label="Demo payment">

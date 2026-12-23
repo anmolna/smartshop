@@ -28,8 +28,6 @@ public class CustomerOrder {
 
     public void markDemoPaid() { this.status = "DEMO PAID"; }
 
-    public void markUnverified() { this.status = "NOT VERIFIED"; }
-
     public Long getId() { return id; }
     public Long getUserId() { return userId; }
     public BigDecimal getTotal() { return total; }

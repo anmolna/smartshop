@@ -53,7 +53,6 @@ app:
   cookie-secure: ${COOKIE_SECURE:false}
   admin-email: ${ADMIN_EMAIL:admin@example.com}
   admin-password: ${ADMIN_PASSWORD:}
-  upi-id: ${UPI_ID:}
   razorpay:
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}

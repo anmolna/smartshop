@@ -4,7 +4,6 @@ dist/
 .env
 vector-store.json
 
-frontend/public/my-upi-qr.png
 .idea/
 *.iml
 *.log

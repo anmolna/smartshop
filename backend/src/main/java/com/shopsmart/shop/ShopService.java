@@ -90,13 +90,6 @@ public class ShopService {
         return id;
     }
 
-    /** The customer says they paid by UPI; nothing has confirmed it yet. */
-    public Long checkoutUnverified(Long userId, String address) {
-        Long id = checkout(userId, address);
-        orders.findById(id).orElseThrow().markUnverified();
-        return id;
-    }
-
     public Long checkoutPaid(Long userId, String address) {
         Long id = checkout(userId, address);
         orders.findById(id).orElseThrow().markPaid();
